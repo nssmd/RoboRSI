@@ -29,6 +29,19 @@ def _stable_runtime(_backend: str) -> dict:
     return {"roborsi_commit": "test", "backend": "libero-pro"}
 
 
+def test_suite_rejects_duplicate_task_keys_before_creating_campaign(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    tasks = ["libero_spatial/0", "libero_object_task/1", "libero_spatial/0"]
+    monkeypatch.setattr(suite, "select_libero_short_tasks", lambda backend, requested: tasks)
+    monkeypatch.setattr(suite, "_runtime_fingerprint", _stable_runtime)
+    monkeypatch.setattr(suite, "_run_suite_attempt", lambda payload: pytest.fail("unexpected rollout"))
+    with pytest.raises(ValueError, match="duplicate task"):
+        suite.run_libero_short_suite(tasks=tasks, workers=1, out_dir=tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
 def test_suite_resume_preserves_successes_and_exact_manifest(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
