@@ -98,6 +98,8 @@ def run_libero_short_suite(
     task_keys = select_libero_short_tasks(backend, tasks)
     if not task_keys:
         raise RuntimeError(f"backend '{backend}' exposes no LIBERO short tasks")
+    if len(task_keys) != len(set(task_keys)):
+        raise ValueError("duplicate task keys are not allowed in an evaluation campaign")
     planner_model, engineer_model, reviewer_model = _effective_models(
         planner_model,
         engineer_model,
